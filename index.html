@@ -114,6 +114,16 @@ button,input,textarea{ font:inherit; color:inherit; }
 .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .date-row{ display:flex; gap:8px; }
 .date-row input[type=text]{ flex:1; }
+.seg{ display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--field); }
+.seg label{ flex:1; text-align:center; padding:10px 12px; cursor:pointer; font-weight:600; font-size:14px; color:var(--muted); position:relative; }
+.seg label + label{ border-left:1px solid var(--line); }
+.seg input{ position:absolute; opacity:0; width:1px; height:1px; }
+.seg label:has(input:checked){ background:var(--navy); color:var(--panel); }
+.seg label:has(input:focus-visible){ outline:2px solid var(--navy); outline-offset:-3px; }
+.lang-note{ margin:8px 0 0; font-size:12.5px; color:var(--muted); }
+.opt-check{ display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; cursor:pointer; margin:0 0 10px; }
+.opt-check input{ width:16px; height:16px; accent-color:var(--navy); cursor:pointer; }
+.know-off{ margin:0; font-size:13px; color:var(--muted); }
 .date-row input[type=date]{
   flex:none; width:150px; border:1px solid var(--line); background:var(--field); border-radius:8px; padding:0 8px; cursor:pointer;
 }
@@ -154,6 +164,15 @@ details.raw .tools{ margin-top:6px; }
 .preview-bar .fit{ font-size:13px; color:var(--muted); }
 .preview-bar .fit.over{ color:var(--danger); font-weight:600; }
 .preview-bar .btn{ margin-left:auto; }
+.chart-set{ position:relative; font-size:13px; }
+.chart-set summary{ cursor:pointer; color:var(--navy); font-weight:600; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); list-style:none; }
+.chart-set summary::-webkit-details-marker{ display:none; }
+.chart-set summary::after{ content:" ▾"; }
+.chart-set[open] summary::after{ content:" ▴"; }
+.cs-body{ position:absolute; z-index:20; top:calc(100% + 6px); left:0; width:260px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; box-shadow:0 8px 24px rgba(20,26,43,.16); display:flex; flex-direction:column; gap:10px; }
+.cs-body label{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:600; }
+.cs-body select{ border:1px solid var(--line); background:var(--field); border-radius:7px; padding:5px 8px; font:inherit; color:inherit; }
+.cs-note{ margin:0; font-size:12px; color:var(--muted); line-height:1.4; }
 .sheet-frame{ width:100%; overflow:hidden; }
 .sheet-scaler{ transform-origin:top left; width:794px; }
 .sheet-shadow{ box-shadow:0 1px 3px rgba(20,26,43,.12), 0 12px 32px rgba(20,26,43,.14); }
@@ -242,9 +261,21 @@ details.raw .tools{ margin-top:6px; }
       </div>
     </div>
 
-    <!-- STEP 2 -->
+    <!-- STEP 2: BAHASA REPORT -->
+    <div class="step" id="stepLang">
+      <div class="step-head"><div class="step-num">2</div><h2>Bahasa report</h2></div>
+      <div class="step-body">
+        <div class="seg" role="radiogroup" aria-label="Bahasa report">
+          <label><input type="radio" name="lang" value="id" checked> Bahasa Indonesia</label>
+          <label><input type="radio" name="lang" value="en"> English</label>
+        </div>
+        <p class="lang-note">Mengatur bahasa isi report (judul, label, grafik) dan hasil rangkuman AI.</p>
+      </div>
+    </div>
+
+    <!-- STEP 3: KETERANGAN -->
     <div class="step" id="step2">
-      <div class="step-head"><div class="step-num">2</div><h2>Keterangan pelatihan</h2></div>
+      <div class="step-head"><div class="step-num">3</div><h2>Keterangan pelatihan</h2></div>
       <div class="step-body">
         <div class="field">
           <label for="fProgram">Program</label>
@@ -276,9 +307,9 @@ details.raw .tools{ margin-top:6px; }
       </div>
     </div>
 
-    <!-- STEP 3 -->
+    <!-- STEP 4: RANGKUMAN -->
     <div class="step locked" id="step3">
-      <div class="step-head"><div class="step-num">3</div><h2>Rangkuman masukan</h2><span class="hint">satu poin per baris</span></div>
+      <div class="step-head"><div class="step-num">4</div><h2>Rangkuman masukan</h2><span class="hint">satu poin per baris</span></div>
       <div class="step-body">
         <div class="ai-bar">
           <button class="btn" id="btnAI" type="button" disabled>Rapikan semua</button>
@@ -295,6 +326,23 @@ details.raw .tools{ margin-top:6px; }
   <section class="preview-col" aria-label="Pratinjau report">
     <div class="preview-bar">
       <span class="fit" id="fitStatus">Pratinjau A4</span>
+      <details class="chart-set" id="chartSet">
+        <summary>Pengaturan grafik</summary>
+        <div class="cs-body">
+          <label for="yMin">Batas bawah sumbu
+            <select id="yMin">
+              <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="2.5">2.5</option>
+              <option value="3" selected>3</option><option value="3.5">3.5</option><option value="4">4</option>
+            </select>
+          </label>
+          <label for="yStep">Interval garis
+            <select id="yStep">
+              <option value="0.25">0.25</option><option value="0.5" selected>0.5</option><option value="1">1</option>
+            </select>
+          </label>
+          <p class="cs-note">Batas atas selalu 5. Nilai di bawah batas bawah tidak punya batang, tetapi angkanya tetap tampil.</p>
+        </div>
+      </details>
       <button class="btn" id="btnPDF" type="button" disabled>Unduh PDF</button>
     </div>
     <div class="sheet-frame" id="sheetFrame">
@@ -322,26 +370,51 @@ const CONFIG = {
 const SECTIONS = [
   { key:"A", name:"Materi", title:"A. Materi", commentCol:20,
     items:[
-      { col:9,  label:"Kejelasan Materi", header:"kejelasan materi" },
-      { col:10, label:"Relevansi Isi Materi dengan Tujuan", header:"relevansi isi materi" },
-      { col:11, label:"Sistematika Penyajian", header:"sistematika penyajian" },
-      { col:12, label:"Model pembelajaran yang digunakan (diskusi, simulasi, studi kasus)", header:"model pembelajaran" },
-      { col:13, label:"Materi bahasan sesuai kebutuhan peserta", header:"materi bahasan sesuai" }
+      { col:9,  label:"Kejelasan Materi", en:"Clarity of content", header:"kejelasan materi" },
+      { col:10, label:"Relevansi Isi Materi dengan Tujuan", en:"Relevance of content to objectives", header:"relevansi isi materi" },
+      { col:11, label:"Sistematika Penyajian", en:"Structure of presentation", header:"sistematika penyajian" },
+      { col:12, label:"Model pembelajaran yang digunakan (diskusi, simulasi, studi kasus)", en:"Learning methods used (discussion, simulation, case study)", header:"model pembelajaran" },
+      { col:13, label:"Materi bahasan sesuai kebutuhan peserta", en:"Topics meet participants’ needs", header:"materi bahasan sesuai" }
     ]},
   { key:"B", name:"Fasilitator", title:"B. Fasilitator", commentCol:21,
     items:[
-      { col:14, label:"Trainer menguasai materi yang diajarkan", header:"trainer menguasai materi" },
-      { col:15, label:"Trainer menyampaikan materi dengan interaktif dan menyenangkan", header:"trainer menyampaikan materi" },
-      { col:16, label:"Trainer menjawab pertanyaan dengan jelas", header:"trainer menjawab pertanyaan" },
-      { col:17, label:"Durasi pelatihan sesuai dengan jadwal", header:"durasi pelatihan" }
+      { col:14, label:"Trainer menguasai materi yang diajarkan", en:"Trainer has mastery of the material", header:"trainer menguasai materi" },
+      { col:15, label:"Trainer menyampaikan materi dengan interaktif dan menyenangkan", en:"Trainer delivers the material in an interactive, engaging way", header:"trainer menyampaikan materi" },
+      { col:16, label:"Trainer menjawab pertanyaan dengan jelas", en:"Trainer answers questions clearly", header:"trainer menjawab pertanyaan" },
+      { col:17, label:"Durasi pelatihan sesuai dengan jadwal", en:"Training duration matches the schedule", header:"durasi pelatihan" }
     ]},
   { key:"C", name:"Penyelenggaraan", title:"C. Penyelenggaraan", commentCol:22,
     items:[
-      { col:18, label:"Penguasaan kelas dan peserta oleh Training Coordinator", header:"penguasaan kelas" },
-      { col:19, label:"Sikap Training Coordinator (profesional, kerja sama, ramah)", header:"sikap training coordinator" }
+      { col:18, label:"Penguasaan kelas dan peserta oleh Training Coordinator", en:"Class and participant management by the Training Coordinator", header:"penguasaan kelas" },
+      { col:19, label:"Sikap Training Coordinator (profesional, kerja sama, ramah)", en:"Training Coordinator’s attitude (professional, cooperative, friendly)", header:"sikap training coordinator" }
     ]}
 ];
 const KNOW_COL = 23;
+
+/* Teks report per bahasa (antarmuka app tetap berbahasa Indonesia) */
+const I18N = {
+  id: {
+    title:"EVALUASI PELATIHAN", program:"Program", materi:"Materi", tanggal:"Hari, Tanggal", durasi:"Durasi", fasil:"Fasilitator", coord:"Training Coordinator",
+    scaleLbl:"Arti Nilai Yang Diperoleh:", scale:["1 = Kurang Sekali","2 = Kurang","3 = Cukup","4 = Baik","5 = Baik Sekali"],
+    aspects:"ASPEK YANG DINILAI", avg:"Nilai Rata-rata", improve:"Masukan perbaikan:", know:"Pengetahuan/Wawasan yang Diperoleh peserta :",
+    placeholder:"(rangkuman belum diisi)", actual:"Nilai aktual", gap:"Sisa menuju 5.00",
+    sections:{ A:"A. Materi", B:"B. Fasilitator", C:"C. Penyelenggaraan" }, file:"Evaluasi_",
+    days:["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],
+    months:["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"]
+  },
+  en: {
+    title:"TRAINING EVALUATION", program:"Program", materi:"Topic", tanggal:"Date", durasi:"Duration", fasil:"Facilitator", coord:"Training Coordinator",
+    scaleLbl:"Rating Scale:", scale:["1 = Very Poor","2 = Poor","3 = Fair","4 = Good","5 = Excellent"],
+    aspects:"ASSESSED ASPECTS", avg:"Average Score", improve:"Suggestions for improvement:", know:"Knowledge/Insights Gained by Participants:",
+    placeholder:"(summary not filled in yet)", actual:"Actual score", gap:"Gap to 5.00",
+    sections:{ A:"A. Content", B:"B. Facilitator / Trainer", C:"C. Training Coordinator" }, file:"Evaluation_",
+    days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+    months:["January","February","March","April","May","June","July","August","September","October","November","December"]
+  }
+};
+const L = () => I18N[state.lang];
+const itemLabel = (i) => state.lang === "en" && i.en ? i.en : i.label;
+const fmtDate = (dt) => L().days[dt.getDay()] + ", " + dt.getDate() + " " + L().months[dt.getMonth()] + " " + dt.getFullYear();
 const COMMENT_HEADERS = { 20:"masukan untuk materi", 21:"masukan untuk fasilitator", 22:"masukan untuk penyelenggaraan", 23:"pengetahuan" };
 
 const HARI = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -353,6 +426,12 @@ const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus
 const state = {
   data: null,           // hasil olah Excel
   aiAvailable: false,   // true bila /api/summarize aktif & token terpasang
+  lang: "id",           // bahasa report: "id" | "en"
+  includeKnow: false,
+  yMin: 3,              // batas bawah sumbu grafik (atas selalu 5)
+  yStep: 0.5,           // interval garis bantu grafik   // bagian Pengetahuan/Wawasan opsional (default tidak disertakan)
+  pickedDate: null,     // tanggal dari kalender (untuk format ulang saat bahasa diganti)
+  autoDate: "",         // teks tanggal terakhir yang diisi otomatis
   summary: {            // isi editor (teks; satu poin per baris)
     A:{ pos:"", imp:"" }, B:{ pos:"", imp:"" }, C:{ pos:"", imp:"" }, know:""
   }
@@ -432,7 +511,7 @@ function parseWorkbook(buf){
     const items = s.items.map(it => {
       const vals = respondents.map(r => r.scores[it.col]).filter(v => v !== undefined);
       const avg = vals.length ? vals.reduce((a,b) => a + b, 0) / vals.length : 0;
-      return { label: it.label, avg, n: vals.length };
+      return { label: it.label, en: it.en, avg, n: vals.length };
     });
     const groupAvg = items.reduce((a,b) => a + b.avg, 0) / items.length;
     const comments = respondents.map(r => r.comments[s.commentCol]).filter(Boolean);
@@ -499,10 +578,28 @@ async function handleFile(file){
 $("fDatePick").addEventListener("change", e => {
   const v = e.target.value; if (!v) return;
   const [y,m,d] = v.split("-").map(Number);
-  const dt = new Date(y, m-1, d);
-  $("fTanggal").value = HARI[dt.getDay()] + ", " + d + " " + BULAN[m-1] + " " + y;
+  state.pickedDate = new Date(y, m-1, d);
+  state.autoDate = fmtDate(state.pickedDate);
+  $("fTanggal").value = state.autoDate;
   render();
 });
+
+/* Ganti bahasa report */
+document.querySelectorAll('input[name="lang"]').forEach(r => r.addEventListener("change", () => {
+  if (!r.checked) return;
+  state.lang = r.value;
+  // Tanggal yang diisi dari kalender ikut diformat ulang (kalau belum diubah manual)
+  if (state.pickedDate && $("fTanggal").value === state.autoDate) {
+    state.autoDate = fmtDate(state.pickedDate);
+    $("fTanggal").value = state.autoDate;
+  }
+  const filled = state.data && ["A","B","C","know"].some(sectionFilled);
+  if (filled) {
+    $("aiNotice").innerHTML = '<div class="notice warn">Bahasa report diganti ke ' + (state.lang === "en" ? "English" : "Bahasa Indonesia") +
+      '. Rangkuman yang sudah ada tidak diterjemahkan otomatis' + (state.aiAvailable ? ' — klik "' + allLabel() + '" untuk membuat ulang.' : '; sunting manual bila perlu.') + '</div>';
+  }
+  render();
+}));
 
 /* =========================================================
    EDITOR RANGKUMAN
@@ -544,12 +641,23 @@ function buildEditors(){
   });
   html +=
     '<div class="sum-group">' +
-      '<h3>Pengetahuan / wawasan peserta</h3>' +
-      '<div class="field"><label for="know">Poin wawasan</label><textarea id="know" data-k="know" rows="4"></textarea></div>' +
-      tools("know", "Salin mentah") +
-      '<details class="raw"><summary>Lihat ' + d.knowledge.length + ' jawaban peserta</summary>' + rawList(d.knowledge) + '</details>' +
+      '<h3>Pengetahuan / wawasan peserta <span class="avg">opsional</span></h3>' +
+      '<label class="opt-check"><input type="checkbox" id="knowOn"' + (state.includeKnow ? ' checked' : '') + '> Sertakan bagian ini di report</label>' +
+      '<p class="know-off" id="knowOff"' + (state.includeKnow ? ' hidden' : '') + '>Tidak disertakan di report. Centang bila bagian ini perlu ada.</p>' +
+      '<div id="knowBody"' + (state.includeKnow ? '' : ' hidden') + '>' +
+        '<div class="field"><label for="know">Poin wawasan</label><textarea id="know" data-k="know" rows="4"></textarea></div>' +
+        tools("know", "Salin mentah") +
+        '<details class="raw"><summary>Lihat ' + d.knowledge.length + ' jawaban peserta</summary>' + rawList(d.knowledge) + '</details>' +
+      '</div>' +
     '</div>';
   $("sumEditors").innerHTML = html;
+  $("knowOn").addEventListener("change", (e) => {
+    state.includeKnow = e.target.checked;
+    $("knowBody").hidden = !state.includeKnow;
+    $("knowOff").hidden = state.includeKnow;
+    if (state.includeKnow) autosize($("know"));
+    render();
+  });
 
   $("sumEditors").querySelectorAll("textarea").forEach(t => {
     t.addEventListener("input", () => {
@@ -570,6 +678,7 @@ function setEditorValues(){
   $("know").value = state.summary.know;
   $("sumEditors").querySelectorAll("textarea").forEach(autosize);
 }
+const activeKeys = () => state.includeKnow ? ["A","B","C","know"] : ["A","B","C"];
 function sectionFilled(key){
   return key === "know" ? !!state.summary.know.trim() : !!(state.summary[key].pos.trim() || state.summary[key].imp.trim());
 }
@@ -611,6 +720,12 @@ const PRAISE = /(bagus|baik|jelas|inspiratif|sesuai|membantu|menarik|antusias|ma
 const THEMES = [/waktu|durasi|jadwal|lama|sabtu|minggu|hari/i, /contoh|praktik|kasus|real/i, /materi|video|modul|konflik|conflict/i, /bergerak|interaktif|peserta|jarak|diskusi/i, /offline|online|training|pelatihan/i];
 const themeOf = (t) => { const i = THEMES.findIndex(re => re.test(t)); return i < 0 ? THEMES.length : i; };
 const LEVEL = (v) => v >= 4.5 ? "sangat baik" : v >= 3.5 ? "baik" : v >= 2.5 ? "cukup" : "kurang dan perlu perbaikan";
+const LEVEL_EN = (v) => v >= 4.5 ? "excellent" : v >= 3.5 ? "good" : v >= 2.5 ? "fair" : "poor and in need of improvement";
+const OPENER_EN = {
+  A: (v) => "Participants rated the training content as " + LEVEL_EN(v) + ".",
+  B: (v) => "Participants rated the facilitator’s delivery as " + LEVEL_EN(v) + ".",
+  C: (v) => "Participants rated the organization of the training as " + LEVEL_EN(v) + "."
+};
 const OPENER = {
   A: (v) => "Materi pelatihan dinilai " + LEVEL(v) + " oleh peserta.",
   B: (v) => "Fasilitator dinilai " + LEVEL(v) + " dalam menyampaikan materi.",
@@ -638,23 +753,25 @@ function tidySection(key){
     const long = clean.filter(t => t.split(" ").length >= 6).sort((a,b) => b.length - a.length);
     const MAX = short.length ? 3 : 4;   // jaga agar tetap muat 1 halaman
     const lines = long.slice(0, MAX);
-    if (short.length) { const j = short.join(", "); lines.push("Konsep yang disebutkan peserta: " + j + "."); }
+    if (short.length) { const j = short.join(", "); lines.push((state.lang === "en" ? "Concepts mentioned by participants: " : "Konsep yang disebutkan peserta: ") + j + "."); }
     state.summary.know = lines.join("\n");
     const skipped = clean.length - lines.length - short.length + (short.length ? 0 : 0);
     setEditorValues();
     render();
-    $("stknow").textContent = "Dirapikan tanpa AI." + (skipped > 0 ? " " + skipped + " jawaban lain tidak dimasukkan; lihat daftar jawaban bila perlu." : "");
+    $("stknow").textContent = "Dirapikan tanpa AI." + (skipped > 0 ? " " + skipped + " jawaban lain tidak dimasukkan; lihat daftar jawaban bila perlu." : "") + LANG_HINT();
     return;
   } else {
     const r = state.data.results.find(x => x.key === key);
     const sugg = clean.filter(t => SUGGEST.test(t)).sort((a,b) => themeOf(a) - themeOf(b));
     const praise = clean.filter(t => !SUGGEST.test(t) && PRAISE.test(t) && t.split(" ").length >= 3).slice(0, 2);
-    state.summary[key] = { pos: [OPENER[key](r.groupAvg)].concat(praise).join("\n"), imp: sugg.join("\n") };
+    const opener = state.lang === "en" ? OPENER_EN[key](r.groupAvg) : OPENER[key](r.groupAvg);
+    state.summary[key] = { pos: [opener].concat(praise).join("\n"), imp: sugg.join("\n") };
   }
   setEditorValues();
   render();
-  $("st" + key).textContent = "Dirapikan tanpa AI. Sunting kalimatnya bila perlu.";
+  $("st" + key).textContent = "Dirapikan tanpa AI. Sunting kalimatnya bila perlu." + LANG_HINT();
 }
+const LANG_HINT = () => state.lang === "en" ? " Komentar peserta tetap dalam bahasa aslinya; terjemahkan manual atau gunakan AI." : "";
 
 /* =========================================================
    RINGKAS DENGAN AI – lewat endpoint server (Vercel) /api/summarize
@@ -665,6 +782,8 @@ function aiPayload(mode){
   const pack = (list) => uniqueComments(list).map(c => c.text + (c.n > 1 ? " (" + c.n + " orang)" : ""));
   return {
     mode,
+    lang: state.lang,
+    includeKnow: state.includeKnow,
     title: [$("fProgram").value.trim(), $("fJudul").value.trim()].filter(Boolean).join(" - "),
     averages: { A: round2(d.results[0].groupAvg), B: round2(d.results[1].groupAvg), C: round2(d.results[2].groupAvg) },
     comments: { A: pack(d.results[0].comments), B: pack(d.results[1].comments), C: pack(d.results[2].comments), know: pack(d.knowledge) }
@@ -706,14 +825,14 @@ async function summarizeSection(key, btn){
 
 async function runAll(){
   if (!state.data) return;
-  const any = ["A","B","C","know"].some(sectionFilled);
+  const any = activeKeys().some(sectionFilled);
   if (any && !confirm("Isi semua rangkuman akan diganti. Lanjutkan?")) return;
   const btn = $("btnAI");
   btn.disabled = true;
   $("aiNotice").innerHTML = "";
   if (!state.aiAvailable) {
-    ["A","B","C","know"].forEach(k => { state.summary[k] = k === "know" ? "" : { pos:"", imp:"" }; });
-    ["A","B","C","know"].forEach(k => tidySection(k));
+    activeKeys().forEach(k => { state.summary[k] = k === "know" ? "" : { pos:"", imp:"" }; });
+    activeKeys().forEach(k => tidySection(k));
     $("aiStatus").textContent = "Semua bagian dirapikan tanpa AI. Sunting sebelum mengunduh.";
     btn.disabled = false;
     return;
@@ -726,7 +845,7 @@ async function runAll(){
       A:{ pos: toLines(json.materi?.positif), imp: toLines(json.materi?.perbaikan) },
       B:{ pos: toLines(json.fasilitator?.positif), imp: toLines(json.fasilitator?.perbaikan) },
       C:{ pos: toLines(json.penyelenggaraan?.positif), imp: toLines(json.penyelenggaraan?.perbaikan) },
-      know: toLines(json.wawasan)
+      know: state.includeKnow ? toLines(json.wawasan) : state.summary.know
     };
     setEditorValues();
     render();
@@ -770,37 +889,42 @@ function bullets(text){
 function textBlock(pos, imp){
   const p = bullets(pos), m = bullets(imp);
   let h = '<div class="r-text">';
-  if (!p.length && !m.length) h += '<p class="r-placeholder">- (rangkuman belum diisi)</p>';
+  if (!p.length && !m.length) h += '<p class="r-placeholder">- ' + L().placeholder + '</p>';
   p.forEach(s => h += '<p>- ' + esc(s) + '</p>');
   if (m.length) {
-    h += '<p class="sublbl">Masukan perbaikan:</p>';
+    h += '<p class="sublbl">' + L().improve + '</p>';
     m.forEach(s => h += '<p>- ' + esc(s) + '</p>');
   }
   return h + '</div>';
 }
 function chartHTML(r, withLegend){
-  // Skala tetap 3–5 (garis tiap 0.5) agar tinggi batang konsisten antar report.
+  // Skala tetap (batas bawah & interval dari "Pengaturan grafik", batas atas 5)
+  // agar tinggi batang konsisten antar report.
   // Biru tua = nilai aktual, biru muda = sisa menuju nilai maksimal 5.
-  // Nilai di bawah 3.00 tidak punya batang; angkanya tetap tampil di dasar grafik.
-  const Y_MIN = 3, Y_MAX = 5;
+  // Nilai di bawah batas bawah tidak punya batang; angkanya tetap tampil di dasar grafik.
+  const Y_MIN = state.yMin, Y_MAX = 5, STEP = state.yStep;
   const pct = (v) => (Math.max(Y_MIN, Math.min(Y_MAX, v)) - Y_MIN) / (Y_MAX - Y_MIN) * 100;
+  const dec = STEP < 0.5 ? 2 : 1;
+  const levels = [];
+  for (let k = 0; Y_MAX - k * STEP >= Y_MIN - 1e-9; k++) levels.push(Math.round((Y_MAX - k * STEP) * 100) / 100);
+  if (Math.abs(levels[levels.length - 1] - Y_MIN) > 1e-9) levels.push(Y_MIN);   // garis dasar selalu ada
   let grid = "", bars = "", cats = "";
-  for (let v = Y_MIN; v <= Y_MAX + 1e-9; v += 0.5) {
-    grid += '<div class="grid' + (Math.abs(v - Y_MAX) < 1e-9 ? ' max' : '') + '" style="bottom:' + pct(v) + '%"><span>' + v.toFixed(1) + '</span></div>';
-  }
+  levels.forEach(v => {
+    grid += '<div class="grid' + (Math.abs(v - Y_MAX) < 1e-9 ? ' max' : '') + '" style="bottom:' + pct(v).toFixed(3) + '%"><span>' + v.toFixed(dec) + '</span></div>';
+  });
   r.items.forEach(i => {
     const h = pct(i.avg);
     bars += '<div class="slot"><div class="track"><div class="fill' + (h < 14 ? ' low' : '') + '" style="height:' + h.toFixed(2) + '%"><span>' + fmt2(i.avg) + '</span></div></div></div>';
-    cats += '<div>' + esc(i.label) + '</div>';
+    cats += '<div>' + esc(itemLabel(i)) + '</div>';
   });
   return '<div class="chart">' +
-    '<div class="chart-title">' + esc(r.title) + '</div>' +
+    '<div class="chart-title">' + esc(L().sections[r.key]) + '</div>' +
     '<div class="plot">' + grid +
       '<div class="bars' + (r.items.length <= 2 ? ' few' : '') + '">' + bars + '</div>' +
       '<div class="avgline" style="bottom:' + pct(r.groupAvg).toFixed(2) + '%"><span>' + fmt2(r.groupAvg) + '</span></div>' +
     '</div>' +
     '<div class="cats">' + cats + '</div>' +
-    (withLegend ? '<div class="legend"><span><i style="background:#0B2160"></i>Nilai aktual</span><span><i style="background:#C9D6EE"></i>Sisa menuju 5.00</span></div>' : '') +
+    (withLegend ? '<div class="legend"><span><i style="background:#0B2160"></i>' + L().actual + '</span><span><i style="background:#C9D6EE"></i>' + L().gap + '</span></div>' : '') +
   '</div>';
 }
 
@@ -811,30 +935,32 @@ function render(){
 
   let html = '<div class="r-body"><div class="r-content" id="rContent">' +
     '<div class="r-logo"><img src="' + CONFIG.logo + '" alt="MDS Retailing"></div>' +
-    '<div class="r-title"><div>EVALUASI PELATIHAN</div></div>' +
+    '<div class="r-title"><div>' + L().title + '</div></div>' +
     '<table class="r-info">' +
-      '<tr><td>Program</td><td>: ' + val("fProgram","…") + '</td></tr>' +
-      '<tr><td>Materi</td><td>: ' + val("fJudul","…") + '</td></tr>' +
-      '<tr><td>Hari, Tanggal</td><td>: ' + val("fTanggal","…") + '</td></tr>' +
-      '<tr><td>Durasi</td><td>: ' + val("fDurasi","…") + '</td></tr>' +
-      '<tr><td>Fasilitator</td><td>: ' + val("fTrainer","…") + '</td></tr>' +
-      '<tr><td>Training Coordinator</td><td>: ' + val("fCoord","…") + '</td></tr>' +
+      '<tr><td>' + L().program + '</td><td>: ' + val("fProgram","…") + '</td></tr>' +
+      '<tr><td>' + L().materi + '</td><td>: ' + val("fJudul","…") + '</td></tr>' +
+      '<tr><td>' + L().tanggal + '</td><td>: ' + val("fTanggal","…") + '</td></tr>' +
+      '<tr><td>' + L().durasi + '</td><td>: ' + val("fDurasi","…") + '</td></tr>' +
+      '<tr><td>' + L().fasil + '</td><td>: ' + val("fTrainer","…") + '</td></tr>' +
+      '<tr><td>' + L().coord + '</td><td>: ' + val("fCoord","…") + '</td></tr>' +
     '</table>' +
-    '<div class="r-legend"><div class="lbl">Arti Nilai Yang Diperoleh:</div>' +
-      '<div class="band"><span>1 = Kurang Sekali</span><span>2 = Kurang</span><span>3 = Cukup</span><span>4 = Baik</span><span>5 = Baik Sekali</span></div></div>' +
-    '<div class="r-h">ASPEK YANG DINILAI</div>';
+    '<div class="r-legend"><div class="lbl">' + L().scaleLbl + '</div>' +
+      '<div class="band">' + L().scale.map(s => '<span>' + s + '</span>').join("") + '</div></div>' +
+    '<div class="r-h">' + L().aspects + '</div>';
 
   if (!d) {
     html += '<div class="r-empty" style="height:520px">Grafik dan rangkuman akan muncul setelah data kuesioner diunggah.</div>';
   } else {
     d.results.forEach((r, idx) => {
       html += chartHTML(r, idx === d.results.length - 1) +
-        '<div class="r-avg">Nilai Rata-rata ' + r.key + ' = ' + fmt2(r.groupAvg) + '</div>' +
+        '<div class="r-avg">' + L().avg + ' ' + r.key + ' = ' + fmt2(r.groupAvg) + '</div>' +
         textBlock(state.summary[r.key].pos, state.summary[r.key].imp);
     });
-    const k = bullets(state.summary.know);
-    html += '<div class="r-know-h">Pengetahuan/Wawasan yang Diperoleh peserta :</div><div class="r-text know">' +
-      (k.length ? k.map(s => '<p>- ' + esc(s) + '</p>').join("") : '<p class="r-placeholder">- (rangkuman belum diisi)</p>') + '</div>';
+    if (state.includeKnow) {
+      const k = bullets(state.summary.know);
+      html += '<div class="r-know-h">' + L().know + '</div><div class="r-text know">' +
+        (k.length ? k.map(s => '<p>- ' + esc(s) + '</p>').join("") : '<p class="r-placeholder">- ' + L().placeholder + '</p>') + '</div>';
+    }
   }
 
   html += '</div></div>' +
@@ -889,7 +1015,7 @@ $("btnPDF").addEventListener("click", async () => {
   if (state.data) {
     const empty = [];
     ["A","B","C"].forEach(k => { if (!bullets(state.summary[k].pos).length && !bullets(state.summary[k].imp).length) empty.push(SECTIONS.find(s => s.key === k).name); });
-    if (!bullets(state.summary.know).length) empty.push("Pengetahuan/Wawasan");
+    if (state.includeKnow && !bullets(state.summary.know).length) empty.push("Pengetahuan/Wawasan");
     if (empty.length && !confirm("Rangkuman " + empty.join(", ") + " belum diisi dan akan dikosongkan di PDF. Tetap unduh?")) return;
   }
   if (typeof html2canvas === "undefined" || !window.jspdf) { alert("Pustaka PDF gagal dimuat. Periksa koneksi internet lalu muat ulang halaman."); return; }
@@ -913,7 +1039,7 @@ $("btnPDF").addEventListener("click", async () => {
     const pdf = new window.jspdf.jsPDF({ unit:"mm", format:"a4", orientation:"portrait", compress:true });
     pdf.addImage(img, "JPEG", 0, 0, 210, 297);
     const judul = ([$("fProgram").value.trim(), $("fJudul").value.trim()].filter(Boolean).join(" ") || "Pelatihan").replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "_");
-    pdf.save("Evaluasi_" + judul + ".pdf");
+    pdf.save(L().file + judul + ".pdf");
   } catch (err) {
     console.error(err);
     alert("PDF gagal dibuat: " + (err.message || err));
@@ -923,6 +1049,14 @@ $("btnPDF").addEventListener("click", async () => {
     btn.textContent = "Unduh PDF";
   }
 });
+
+/* Pengaturan grafik: batas bawah sumbu & interval garis */
+["yMin","yStep"].forEach(id => $(id).addEventListener("change", () => {
+  state.yMin = Number($("yMin").value);
+  state.yStep = Number($("yStep").value);
+  render();
+}));
+document.addEventListener("click", (e) => { const d = $("chartSet"); if (d.open && !d.contains(e.target)) d.open = false; });
 
 render();
 scalePreview();
