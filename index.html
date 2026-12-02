@@ -397,7 +397,7 @@ const I18N = {
   id: {
     title:"EVALUASI PELATIHAN", program:"Program", materi:"Materi", tanggal:"Hari, Tanggal", durasi:"Durasi", fasil:"Fasilitator", coord:"Training Coordinator",
     scaleLbl:"Arti Nilai Yang Diperoleh:", scale:["1 = Kurang Sekali","2 = Kurang","3 = Cukup","4 = Baik","5 = Baik Sekali"],
-    aspects:"ASPEK YANG DINILAI", avg:"Nilai Rata-rata", summary:"Rangkuman:", improve:"Perlu Perbaikan:", cats:["Kurang Sekali","Kurang","Cukup","Baik","Baik Sekali"], know:"Pengetahuan/Wawasan yang Diperoleh peserta :",
+    aspects:"ASPEK YANG DINILAI", avg:"Nilai Rata-rata", summary:"Rangkuman:", improve:"Perlu Perbaikan:", cats:["Kurang Sekali","Kurang","Cukup","Baik","Baik Sekali"], know:"Pengetahuan/Wawasan yang Diperoleh peserta :", overall:"Rangkuman dan Perlu Perbaikan",
     placeholder:"(rangkuman belum diisi)", actual:"Nilai aktual", gap:"Sisa menuju 5.00",
     sections:{ A:"A. Materi", B:"B. Fasilitator", C:"C. Penyelenggaraan" }, file:"Evaluasi_",
     days:["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],
@@ -406,7 +406,7 @@ const I18N = {
   en: {
     title:"TRAINING EVALUATION", program:"Program", materi:"Topic", tanggal:"Date", durasi:"Duration", fasil:"Facilitator", coord:"Training Coordinator",
     scaleLbl:"Rating Scale:", scale:["1 = Very Poor","2 = Poor","3 = Fair","4 = Good","5 = Excellent"],
-    aspects:"ASSESSED ASPECTS", avg:"Average Score", summary:"Summary:", improve:"Improvement Needed:", cats:["Very Poor","Poor","Fair","Good","Excellent"], know:"Knowledge/Insights Gained by Participants:",
+    aspects:"ASSESSED ASPECTS", avg:"Average Score", summary:"Summary:", improve:"Improvement Needed:", cats:["Very Poor","Poor","Fair","Good","Excellent"], know:"Knowledge/Insights Gained by Participants:", overall:"Summary and Improvement Needed",
     placeholder:"(summary not filled in yet)", actual:"Actual score", gap:"Gap to 5.00",
     sections:{ A:"A. Content", B:"B. Facilitator / Trainer", C:"C. Training Coordinator" }, file:"Evaluation_",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
@@ -429,12 +429,13 @@ const state = {
   aiAvailable: false,   // true bila /api/summarize aktif & token terpasang
   lang: "id",           // bahasa report: "id" | "en"
   includeKnow: false,
+  includeOverall: false, // bagian "Summary and Improvement Needed" opsional (default tidak disertakan)
   yMin: 3,              // batas bawah sumbu grafik (atas selalu 5)
   yStep: 0.5,           // interval garis bantu grafik   // bagian Pengetahuan/Wawasan opsional (default tidak disertakan)
   pickedDate: null,     // tanggal dari kalender (untuk format ulang saat bahasa diganti)
   autoDate: "",         // teks tanggal terakhir yang diisi otomatis
   summary: {            // isi editor (teks; satu poin per baris)
-    A:{ pos:"", imp:"" }, B:{ pos:"", imp:"" }, C:{ pos:"", imp:"" }, know:""
+    A:{ pos:"", imp:"" }, B:{ pos:"", imp:"" }, C:{ pos:"", imp:"" }, know:"", ov:{ sum:"", imp:"" }
   }
 };
 
@@ -540,7 +541,7 @@ async function handleFile(file){
     const buf = await file.arrayBuffer();
     const data = parseWorkbook(buf);
     state.data = data;
-    state.summary = { A:{pos:"",imp:""}, B:{pos:"",imp:""}, C:{pos:"",imp:""}, know:"" };
+    state.summary = { A:{pos:"",imp:""}, B:{pos:"",imp:""}, C:{pos:"",imp:""}, know:"", ov:{sum:"",imp:""} };
 
     const totalComments = data.results.reduce((a,r) => a + r.comments.length, 0) + data.knowledge.length;
     info.innerHTML =
@@ -651,7 +652,31 @@ function buildEditors(){
         '<details class="raw"><summary>Lihat ' + d.knowledge.length + ' jawaban peserta</summary>' + rawList(d.knowledge) + '</details>' +
       '</div>' +
     '</div>';
+  html +=
+    '<div class="sum-group">' +
+      '<h3>Summary and Improvement Needed <span class="avg">opsional</span></h3>' +
+      '<label class="opt-check"><input type="checkbox" id="ovOn"' + (state.includeOverall ? ' checked' : '') + '> Sertakan bagian ini di report</label>' +
+      '<p class="know-off" id="ovOff"' + (state.includeOverall ? ' hidden' : '') + '>Tidak disertakan di report. Centang bila bagian ini perlu ada.</p>' +
+      '<div id="ovBody"' + (state.includeOverall ? '' : ' hidden') + '>' +
+        '<div class="field"><label for="ovSum">Summary <span class="sub">— kesimpulan keseluruhan pelatihan</span></label><textarea id="ovSum" data-k="ov" data-t="sum" rows="3"></textarea></div>' +
+        '<div class="field improve"><label for="ovImp">Improvement Needed <span class="sub">— prioritas perbaikan</span></label><textarea id="ovImp" data-k="ov" data-t="imp" rows="3"></textarea></div>' +
+        '<div class="sec-tools">' +
+          '<button type="button" class="btn ghost small" id="ovTidy" title="Tanpa AI: disusun dari nilai rata-rata dan poin perbaikan bagian A–C">Susun dari A–C</button>' +
+          (state.aiAvailable ? '<button type="button" class="btn ghost small" id="ovAI">Ringkas dengan AI</button>' : '') +
+          '<span class="sec-status" id="stov"></span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
   $("sumEditors").innerHTML = html;
+  $("ovOn").addEventListener("change", (e) => {
+    state.includeOverall = e.target.checked;
+    $("ovBody").hidden = !state.includeOverall;
+    $("ovOff").hidden = state.includeOverall;
+    if (state.includeOverall) { autosize($("ovSum")); autosize($("ovImp")); }
+    render();
+  });
+  $("ovTidy").addEventListener("click", () => tidyOverall(true));
+  if (state.aiAvailable) $("ovAI").addEventListener("click", (e) => summarizeOverall(e.currentTarget, true));
   $("knowOn").addEventListener("change", (e) => {
     state.includeKnow = e.target.checked;
     $("knowBody").hidden = !state.includeKnow;
@@ -677,10 +702,13 @@ function autosize(t){ t.style.height = "auto"; t.style.height = (t.scrollHeight 
 function setEditorValues(){
   ["A","B","C"].forEach(k => { $("pos"+k).value = state.summary[k].pos; $("imp"+k).value = state.summary[k].imp; });
   $("know").value = state.summary.know;
+  $("ovSum").value = state.summary.ov.sum;
+  $("ovImp").value = state.summary.ov.imp;
   $("sumEditors").querySelectorAll("textarea").forEach(autosize);
 }
 const activeKeys = () => state.includeKnow ? ["A","B","C","know"] : ["A","B","C"];
 function sectionFilled(key){
+  if (key === "ov") return !!(state.summary.ov.sum.trim() || state.summary.ov.imp.trim());
   return key === "know" ? !!state.summary.know.trim() : !!(state.summary[key].pos.trim() || state.summary[key].imp.trim());
 }
 const listFor = (key) => key === "know" ? state.data.knowledge : state.data.results.find(x => x.key === key).comments;
@@ -772,6 +800,53 @@ function tidySection(key){
   render();
   $("st" + key).textContent = "Dirapikan tanpa AI. Sunting kalimatnya bila perlu." + LANG_HINT();
 }
+/* "Summary and Improvement Needed" tanpa AI:
+   Summary = kesimpulan dari nilai rata-rata tiap bagian; Improvement = gabungan poin perbaikan bagian A–C
+   (bila kosong, diambil dari komentar peserta yang berisi saran). */
+const overallAvg = () => round2(state.data.results.reduce((a, r) => a + round2(r.groupAvg), 0) / state.data.results.length);
+function tidyOverall(ask){
+  if (ask && sectionFilled("ov") && !confirm("Isi Summary and Improvement Needed akan diganti. Lanjutkan?")) return;
+  const d = state.data, en = state.lang === "en";
+  const name = (k) => L().sections[k].replace(/^[A-C]\.\s*/, "");
+  const cat = (v) => scoreCategory(v).toLowerCase();
+  const all = overallAvg();
+  const sum = [
+    en ? "Overall, the training was rated " + cat(all) + " with an overall average score of " + fmt2(all) + "."
+       : "Secara keseluruhan, pelatihan dinilai " + cat(all) + " dengan nilai rata-rata keseluruhan " + fmt2(all) + ".",
+    d.results.map(r => name(r.key) + " " + fmt2(r.groupAvg) + " (" + scoreCategory(r.groupAvg) + ")").join(", ") + "."
+  ];
+  const seen = new Set(), imp = [];
+  const add = (s) => { const k = norm(s).replace(/[.!?]$/, ""); if (k && !seen.has(k)) { seen.add(k); imp.push(s); } };
+  ["A","B","C"].forEach(k => bullets(state.summary[k].imp).forEach(add));
+  if (!imp.length) {
+    ["A","B","C"].forEach(k => uniqueComments(listFor(k)).forEach(c => {
+      if (!TRIVIAL.test(c.text.trim()) && SUGGEST.test(c.text)) add(tidyText(c.text));
+    }));
+  }
+  imp.sort((a,b) => themeOf(a) - themeOf(b));
+  state.summary.ov = { sum: sum.join("\n"), imp: imp.slice(0, 3).join("\n") };
+  setEditorValues();
+  render();
+  $("stov").textContent = "Disusun tanpa AI." + (imp.length > 3 ? " " + (imp.length - 3) + " poin perbaikan lain tidak dimasukkan." : "") + " Sunting bila perlu." + LANG_HINT();
+}
+async function summarizeOverall(btn, ask){
+  if (ask && sectionFilled("ov") && !confirm("Isi Summary and Improvement Needed akan diganti. Lanjutkan?")) return;
+  const st = $("stov");
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span> Meringkas…'; }
+  st.textContent = "";
+  try {
+    const json = await askAI("overall");
+    state.summary.ov = { sum: toLines(json.summary), imp: toLines(json.improvement) };
+    setEditorValues();
+    render();
+    st.textContent = "Rangkuman AI diperbarui.";
+  } catch (err) {
+    console.error(err);
+    st.textContent = "Gagal meringkas: " + (err.message || err) + ". Gunakan Susun dari A–C.";
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Ringkas dengan AI"; }
+  }
+}
 const LANG_HINT = () => state.lang === "en" ? " Komentar peserta tetap dalam bahasa aslinya; terjemahkan manual atau gunakan AI." : "";
 
 /* =========================================================
@@ -786,7 +861,8 @@ function aiPayload(mode){
     lang: state.lang,
     includeKnow: state.includeKnow,
     title: [$("fProgram").value.trim(), $("fJudul").value.trim()].filter(Boolean).join(" - "),
-    averages: { A: round2(d.results[0].groupAvg), B: round2(d.results[1].groupAvg), C: round2(d.results[2].groupAvg) },
+    averages: { A: round2(d.results[0].groupAvg), B: round2(d.results[1].groupAvg), C: round2(d.results[2].groupAvg), all: overallAvg() },
+    sections: Object.fromEntries(["A","B","C"].map(k => [k, { pos: bullets(state.summary[k].pos), imp: bullets(state.summary[k].imp) }])),
     comments: { A: pack(d.results[0].comments), B: pack(d.results[1].comments), C: pack(d.results[2].comments), know: pack(d.knowledge) }
   };
 }
@@ -826,7 +902,7 @@ async function summarizeSection(key, btn){
 
 async function runAll(){
   if (!state.data) return;
-  const any = activeKeys().some(sectionFilled);
+  const any = activeKeys().some(sectionFilled) || (state.includeOverall && sectionFilled("ov"));
   if (any && !confirm("Isi semua rangkuman akan diganti. Lanjutkan?")) return;
   const btn = $("btnAI");
   btn.disabled = true;
@@ -834,6 +910,7 @@ async function runAll(){
   if (!state.aiAvailable) {
     activeKeys().forEach(k => { state.summary[k] = k === "know" ? "" : { pos:"", imp:"" }; });
     activeKeys().forEach(k => tidySection(k));
+    if (state.includeOverall) tidyOverall(false);
     $("aiStatus").textContent = "Semua bagian dirapikan tanpa AI. Sunting sebelum mengunduh.";
     btn.disabled = false;
     return;
@@ -846,10 +923,12 @@ async function runAll(){
       A:{ pos: toLines(json.materi?.positif), imp: toLines(json.materi?.perbaikan) },
       B:{ pos: toLines(json.fasilitator?.positif), imp: toLines(json.fasilitator?.perbaikan) },
       C:{ pos: toLines(json.penyelenggaraan?.positif), imp: toLines(json.penyelenggaraan?.perbaikan) },
-      know: state.includeKnow ? toLines(json.wawasan) : state.summary.know
+      know: state.includeKnow ? toLines(json.wawasan) : state.summary.know,
+      ov: state.summary.ov
     };
     setEditorValues();
     render();
+    if (state.includeOverall) await summarizeOverall(null, false);
     $("aiStatus").textContent = "Rangkuman AI siap. Periksa dan sesuaikan sebelum mengunduh.";
   } catch (err) {
     console.error(err);
@@ -970,6 +1049,9 @@ function render(){
       html += '<div class="r-know-h">' + L().know + '</div><div class="r-text know">' +
         (k.length ? k.map(s => '<p>- ' + esc(s) + '</p>').join("") : '<p class="r-placeholder">- ' + L().placeholder + '</p>') + '</div>';
     }
+    if (state.includeOverall) {
+      html += '<div class="r-know-h">' + L().overall + '</div>' + textBlock(state.summary.ov.sum, state.summary.ov.imp);
+    }
   }
 
   html += '</div></div>' +
@@ -986,11 +1068,11 @@ function fitToPage(){
   let kc = 1, k = 1;
   page.style.setProperty("--kc", kc);
   page.style.setProperty("--k", k);
-  while (content.scrollHeight > body.clientHeight && kc > 0.6) {
+  while (content.scrollHeight > body.clientHeight && kc > 0.5) {
     kc = Math.round((kc - 0.04) * 100) / 100;
     page.style.setProperty("--kc", kc);
   }
-  while (content.scrollHeight > body.clientHeight && k > 0.78) {
+  while (content.scrollHeight > body.clientHeight && k > 0.74) {
     k = Math.round((k - 0.02) * 100) / 100;
     page.style.setProperty("--k", k);
   }
@@ -1025,6 +1107,7 @@ $("btnPDF").addEventListener("click", async () => {
     const empty = [];
     ["A","B","C"].forEach(k => { if (!bullets(state.summary[k].pos).length && !bullets(state.summary[k].imp).length) empty.push(SECTIONS.find(s => s.key === k).name); });
     if (state.includeKnow && !bullets(state.summary.know).length) empty.push("Pengetahuan/Wawasan");
+    if (state.includeOverall && !sectionFilled("ov")) empty.push("Summary and Improvement Needed");
     if (empty.length && !confirm("Rangkuman " + empty.join(", ") + " belum diisi dan akan dikosongkan di PDF. Tetap unduh?")) return;
   }
   if (typeof html2canvas === "undefined" || !window.jspdf) { alert("Pustaka PDF gagal dimuat. Periksa koneksi internet lalu muat ulang halaman."); return; }
