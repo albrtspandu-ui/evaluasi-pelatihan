@@ -11,10 +11,12 @@
  *   mode: "all" | "A" | "B" | "C" | "know"
  *   lang: "id" (default) | "en"  — bahasa poin rangkuman
  *   includeKnow: false = bagian wawasan tidak dirangkum pada mode "all" (default true)
+ *   mode "overall": rangkuman penutup "Summary and Improvement Needed"; body tambahan
+ *     averages.all dan sections:{A,B,C:{pos:[],imp:[]}} (isi rangkuman per bagian saat ini)
  */
 
 const ENDPOINT = "https://models.github.ai/inference/chat/completions";
-const MODES = ["all", "A", "B", "C", "know"];
+const MODES = ["all", "A", "B", "C", "know", "overall"];
 const SEC = { A: "materi", B: "fasilitator", C: "penyelenggaraan" };
 
 const RULES = {
@@ -70,6 +72,27 @@ function buildPrompt(p) {
     ], tail(p.includeKnow
       ? '{"materi":{"positif":[],"perbaikan":[]},"fasilitator":{"positif":[],"perbaikan":[]},"penyelenggaraan":{"positif":[],"perbaikan":[]},"wawasan":[]}'
       : '{"materi":{"positif":[],"perbaikan":[]},"fasilitator":{"positif":[],"perbaikan":[]},"penyelenggaraan":{"positif":[],"perbaikan":[]}}')).join("\n");
+  }
+  if (p.mode === "overall") {
+    // Rangkuman keseluruhan: disusun dari isi rangkuman per bagian (bila ada) dan komentar peserta
+    const sec = (k, name) => block("Rangkuman bagian " + name + " (rata-rata " + p.avg[k] + ")",
+      [...p.s[k].pos.map(x => "Kesan: " + x), ...p.s[k].imp.map(x => "Perbaikan: " + x)]);
+    return head.concat([
+      "Rata-rata keseluruhan: " + p.avg.all + ".",
+      "",
+      sec("A", "materi"), sec("B", "fasilitator"), sec("C", "penyelenggaraan"),
+      "",
+      "Komentar peserta (rujukan bila rangkuman bagian kosong):",
+      block("Masukan untuk materi", p.c.A),
+      block("Masukan untuk fasilitator", p.c.B),
+      block("Masukan untuk penyelenggaraan", p.c.C),
+      "",
+      "Tugas: susun bagian penutup lembar evaluasi berjudul \"Summary and Improvement Needed\".",
+      "Aturan:", RULES.base,
+      "- \"summary\": 2–3 poin kesimpulan keseluruhan pelatihan (materi, fasilitator, penyelenggaraan) berdasarkan nilai rata-rata dan kesan peserta. Jangan mengulang angka setiap item; boleh sebut rata-rata keseluruhan sekali.",
+      "- \"improvement\": 1–4 poin prioritas perbaikan utama lintas bagian, digabung dan dirumuskan sebagai rekomendasi tindakan yang diawali kata kerja. Bila tidak ada saran konkret, kembalikan array kosong.",
+      rulesFor(p.lang)
+    ], tail('{"summary":[],"improvement":[]}')).join("\n");
   }
   if (p.mode === "know") {
     return head.concat([
@@ -171,8 +194,9 @@ export default async function handler(req, res) {
     lang: body.lang === "en" ? "en" : "id",
     includeKnow: body.includeKnow !== false,
     title: str(body.title, 200),
-    avg: { A: num(body.averages?.A), B: num(body.averages?.B), C: num(body.averages?.C) },
-    c: { A: list(c.A), B: list(c.B), C: list(c.C), know: list(c.know) }
+    avg: { A: num(body.averages?.A), B: num(body.averages?.B), C: num(body.averages?.C), all: num(body.averages?.all) },
+    c: { A: list(c.A), B: list(c.B), C: list(c.C), know: list(c.know) },
+    s: Object.fromEntries(["A", "B", "C"].map(k => [k, { pos: list(body.sections?.[k]?.pos), imp: list(body.sections?.[k]?.imp) }]))
   };
 
   const out = await runModel(token, model, [
