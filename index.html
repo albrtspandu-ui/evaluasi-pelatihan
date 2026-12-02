@@ -225,6 +225,7 @@ details.raw .tools{ margin-top:6px; }
 .r-avg{ text-align:center; font-weight:700; font-size:calc(9.5px * var(--k)); margin-top:calc(8px * var(--k)); }
 .r-text{ font-size:calc(9.5px * var(--k)); line-height:1.4; margin-top:calc(5px * var(--k)); }
 .r-text p{ margin:0; padding-left:8px; text-indent:-8px; }
+.r-cat{ font-weight:700; }
 .r-text .sublbl{ font-weight:700; font-style:italic; margin-top:calc(3px * var(--k)); padding-left:0; text-indent:0; }
 .r-know-h{ font-weight:700; font-size:calc(9.5px * var(--k)); margin-top:calc(12px * var(--k)); }
 .r-text.know{ margin-top:calc(8px * var(--k)); }
@@ -396,7 +397,7 @@ const I18N = {
   id: {
     title:"EVALUASI PELATIHAN", program:"Program", materi:"Materi", tanggal:"Hari, Tanggal", durasi:"Durasi", fasil:"Fasilitator", coord:"Training Coordinator",
     scaleLbl:"Arti Nilai Yang Diperoleh:", scale:["1 = Kurang Sekali","2 = Kurang","3 = Cukup","4 = Baik","5 = Baik Sekali"],
-    aspects:"ASPEK YANG DINILAI", avg:"Nilai Rata-rata", improve:"Masukan perbaikan:", know:"Pengetahuan/Wawasan yang Diperoleh peserta :",
+    aspects:"ASPEK YANG DINILAI", avg:"Nilai Rata-rata", summary:"Rangkuman:", improve:"Perlu Perbaikan:", cats:["Kurang Sekali","Kurang","Cukup","Baik","Baik Sekali"], know:"Pengetahuan/Wawasan yang Diperoleh peserta :",
     placeholder:"(rangkuman belum diisi)", actual:"Nilai aktual", gap:"Sisa menuju 5.00",
     sections:{ A:"A. Materi", B:"B. Fasilitator", C:"C. Penyelenggaraan" }, file:"Evaluasi_",
     days:["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],
@@ -405,7 +406,7 @@ const I18N = {
   en: {
     title:"TRAINING EVALUATION", program:"Program", materi:"Topic", tanggal:"Date", durasi:"Duration", fasil:"Facilitator", coord:"Training Coordinator",
     scaleLbl:"Rating Scale:", scale:["1 = Very Poor","2 = Poor","3 = Fair","4 = Good","5 = Excellent"],
-    aspects:"ASSESSED ASPECTS", avg:"Average Score", improve:"Suggestions for improvement:", know:"Knowledge/Insights Gained by Participants:",
+    aspects:"ASSESSED ASPECTS", avg:"Average Score", summary:"Summary:", improve:"Improvement Needed:", cats:["Very Poor","Poor","Fair","Good","Excellent"], know:"Knowledge/Insights Gained by Participants:",
     placeholder:"(summary not filled in yet)", actual:"Actual score", gap:"Gap to 5.00",
     sections:{ A:"A. Content", B:"B. Facilitator / Trainer", C:"C. Training Coordinator" }, file:"Evaluation_",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
@@ -886,10 +887,18 @@ async function detectAI(){
 function bullets(text){
   return String(text || "").split("\n").map(s => s.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean);
 }
+/* Kategori nilai rata-rata (memakai nilai yang sudah dibulatkan, sama dengan angka yang tampil)
+   1.00–1.99 Very Poor · 2.00–2.99 Poor · 3.00–3.99 Fair · 4.00–4.99 Good · 5.00 Excellent */
+function scoreCategory(v){
+  const r = round2(v);
+  const i = r >= 5 ? 4 : r >= 4 ? 3 : r >= 3 ? 2 : r >= 2 ? 1 : 0;
+  return L().cats[i];
+}
 function textBlock(pos, imp){
   const p = bullets(pos), m = bullets(imp);
   let h = '<div class="r-text">';
   if (!p.length && !m.length) h += '<p class="r-placeholder">- ' + L().placeholder + '</p>';
+  if (p.length) h += '<p class="sublbl">' + L().summary + '</p>';
   p.forEach(s => h += '<p>- ' + esc(s) + '</p>');
   if (m.length) {
     h += '<p class="sublbl">' + L().improve + '</p>';
@@ -953,7 +962,7 @@ function render(){
   } else {
     d.results.forEach((r, idx) => {
       html += chartHTML(r, idx === d.results.length - 1) +
-        '<div class="r-avg">' + L().avg + ' ' + r.key + ' = ' + fmt2(r.groupAvg) + '</div>' +
+        '<div class="r-avg">' + L().avg + ' ' + r.key + ' = ' + fmt2(r.groupAvg) + ' <span class="r-cat">(' + scoreCategory(r.groupAvg) + ')</span></div>' +
         textBlock(state.summary[r.key].pos, state.summary[r.key].imp);
     });
     if (state.includeKnow) {
