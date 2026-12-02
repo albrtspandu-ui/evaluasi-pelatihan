@@ -371,23 +371,23 @@ const CONFIG = {
 const SECTIONS = [
   { key:"A", name:"Materi", title:"A. Materi", commentCol:20,
     items:[
-      { col:9,  label:"Kejelasan Materi", en:"Clarity of content", header:"kejelasan materi" },
-      { col:10, label:"Relevansi Isi Materi dengan Tujuan", en:"Relevance of content to objectives", header:"relevansi isi materi" },
-      { col:11, label:"Sistematika Penyajian", en:"Structure of presentation", header:"sistematika penyajian" },
-      { col:12, label:"Model pembelajaran yang digunakan (diskusi, simulasi, studi kasus)", en:"Learning methods used (discussion, simulation, case study)", header:"model pembelajaran" },
-      { col:13, label:"Materi bahasan sesuai kebutuhan peserta", en:"Topics meet participants’ needs", header:"materi bahasan sesuai" }
+      { col:9,  label:"Kejelasan Materi", en:"Clarity of content", header:["kejelasan materi", "clarity of the training"] },
+      { col:10, label:"Relevansi Isi Materi dengan Tujuan", en:"Relevance of content to objectives", header:["relevansi isi materi", "relevance of the training content to the objectives"] },
+      { col:11, label:"Sistematika Penyajian", en:"Structure of presentation", header:["sistematika penyajian", "organization and structure"] },
+      { col:12, label:"Model pembelajaran yang digunakan (diskusi, simulasi, studi kasus)", en:"Learning methods used (discussion, simulation, case study)", header:["model pembelajaran", "effectiveness of the learning methods"] },
+      { col:13, label:"Materi bahasan sesuai kebutuhan peserta", en:"Topics meet participants’ needs", header:["materi bahasan sesuai", "relevance of the training content to participant"] }
     ]},
   { key:"B", name:"Fasilitator", title:"B. Fasilitator", commentCol:21,
     items:[
-      { col:14, label:"Trainer menguasai materi yang diajarkan", en:"Trainer has mastery of the material", header:"trainer menguasai materi" },
-      { col:15, label:"Trainer menyampaikan materi dengan interaktif dan menyenangkan", en:"Trainer delivers the material in an interactive, engaging way", header:"trainer menyampaikan materi" },
-      { col:16, label:"Trainer menjawab pertanyaan dengan jelas", en:"Trainer answers questions clearly", header:"trainer menjawab pertanyaan" },
-      { col:17, label:"Durasi pelatihan sesuai dengan jadwal", en:"Training duration matches the schedule", header:"durasi pelatihan" }
+      { col:14, label:"Trainer menguasai materi yang diajarkan", en:"Trainer has mastery of the material", header:["trainer menguasai materi", "trainer's mastery"] },
+      { col:15, label:"Trainer menyampaikan materi dengan interaktif dan menyenangkan", en:"Trainer delivers the material in an interactive, engaging way", header:["trainer menyampaikan materi", "the trainer delivered"] },
+      { col:16, label:"Trainer menjawab pertanyaan dengan jelas", en:"Trainer answers questions clearly", header:["trainer menjawab pertanyaan", "the trainer responded"] },
+      { col:17, label:"Durasi pelatihan sesuai dengan jadwal", en:"Training duration matches the schedule", header:["durasi pelatihan", "the training duration"] }
     ]},
   { key:"C", name:"Penyelenggaraan", title:"C. Penyelenggaraan", commentCol:22,
     items:[
-      { col:18, label:"Penguasaan kelas dan peserta oleh Training Coordinator", en:"Class and participant management by the Training Coordinator", header:"penguasaan kelas" },
-      { col:19, label:"Sikap Training Coordinator (profesional, kerja sama, ramah)", en:"Training Coordinator’s attitude (professional, cooperative, friendly)", header:"sikap training coordinator" }
+      { col:18, label:"Penguasaan kelas dan peserta oleh Training Coordinator", en:"Class and participant management by the Training Coordinator", header:["penguasaan kelas", "classroom and participant management"] },
+      { col:19, label:"Sikap Training Coordinator (profesional, kerja sama, ramah)", en:"Training Coordinator’s attitude (professional, cooperative, friendly)", header:["sikap training coordinator", "professionalism, cooperation"] }
     ]}
 ];
 const KNOW_COL = 23;
@@ -416,7 +416,14 @@ const I18N = {
 const L = () => I18N[state.lang];
 const itemLabel = (i) => state.lang === "en" && i.en ? i.en : i.label;
 const fmtDate = (dt) => L().days[dt.getDay()] + ", " + dt.getDate() + " " + L().months[dt.getMonth()] + " " + dt.getFullYear();
-const COMMENT_HEADERS = { 20:"masukan untuk materi", 21:"masukan untuk fasilitator", 22:"masukan untuk penyelenggaraan", 23:"pengetahuan" };
+/* Judul kolom dikenali dalam bahasa Indonesia maupun Inggris (template form versi English) */
+const COMMENT_HEADERS = {
+  20:["masukan untuk materi", "feedback on the training material"],
+  21:["masukan untuk fasilitator", "feedback for the trainer"],
+  22:["masukan untuk penyelenggaraan", "feedback on the training administration"],
+  23:["pengetahuan", "wawasan", "knowledge", "insight"]
+};
+const normHead = (s) => norm(s).replace(/[\u2018\u2019]/g, "'");
 
 const HARI = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -462,10 +469,10 @@ function parseWorkbook(buf){
   // Cek judul kolom agar tidak salah baca bila urutan kolom berubah
   const mismatched = [];
   SECTIONS.forEach(s => s.items.forEach(it => {
-    if (!norm(header[it.col]).startsWith(it.header)) mismatched.push(XLSX.utils.encode_col(it.col));
+    if (!it.header.some(h => normHead(header[it.col]).startsWith(h))) mismatched.push(XLSX.utils.encode_col(it.col));
   }));
   Object.entries(COMMENT_HEADERS).forEach(([c, h]) => {
-    if (!norm(header[c]).includes(h)) mismatched.push(XLSX.utils.encode_col(Number(c)));
+    if (!h.some(x => normHead(header[c]).includes(x))) mismatched.push(XLSX.utils.encode_col(Number(c)));
   });
   if (mismatched.length > 6) {
     throw new Error("Susunan kolom tidak sesuai format kuesioner evaluasi (kolom J–X). Pastikan file yang diunggah adalah hasil ekspor form evaluasi.");
@@ -611,7 +618,7 @@ function uniqueComments(list){
   list.forEach(c => { const k = norm(c); if (!k) return; map.set(k, { text:c, n:(map.get(k)?.n || 0) + 1 }); });
   return [...map.values()];
 }
-const TRIVIAL = /^(ok(e|ay)?|oke+|good|bagus|baik|mantap|sip|sudah (sangat )?(bagus|baik|oke|ok|jelas)( bgt| banget| sekali)?|sangat bagus|cukup|tidak ada|-|nihil|none)[.!\s]*$/i;
+const TRIVIAL = /^(ok(e|ay)?|oke+|good|very good|great|best|nice|fine|standard|excellent|bagus|baik|mantap|sip|sudah (sangat |cukup )?(bagus|baik|oke|ok|jelas)( bgt| banget| sekali)?|sangat (bagus|baik)|cukup|(untuk |saat ini |untuk saat ini )?tidak ada|belum ada|-+|nihil|none|n\/?a|no comments?|nothing|all good|so far so good|better next time|training was great|good (job|training)|keep it up)[.!\s]*$/i;
 
 function rawList(list){
   const u = uniqueComments(list);
@@ -744,12 +751,13 @@ function tidyText(s){
   if (!/[.!?]$/.test(t)) t += ".";
   return t;
 }
-const SUGGEST = /\b(lebih|tambah|penambahan|ditambah|mohon|sebaiknya|perlu|agar|supaya|update|diperbarui|kurang|durasi|waktu|jadwal|diadakan|adakan|ditunggu|semoga|harap|saran|bisa sedikit|sering)\b/i;
-const PRAISE = /(bagus|baik|jelas|inspiratif|sesuai|membantu|menarik|antusias|mantap|puas|bermanfaat|karakter|menyenangkan|interaktif|paham)/i;
-const THEMES = [/waktu|durasi|jadwal|lama|sabtu|minggu|hari/i, /contoh|praktik|kasus|real/i, /materi|video|modul|konflik|conflict/i, /bergerak|interaktif|peserta|jarak|diskusi/i, /offline|online|training|pelatihan/i];
+const SUGGEST = /\b(lebih|tambah|penambahan|ditambah|mohon|sebaiknya|perlu|agar|supaya|update|diperbarui|kurang|durasi|waktu|jadwal|diadakan|adakan|ditunggu|semoga|harap|saran|bisa sedikit|sering|terlalu|masalah|bermasalah|more|need|needs|should|suggest|please|would be (great|better|nice|good)|too (short|fast|long|much|many|quick)|rushed|rush|extend|improve|improvement|lack|missing|confus\w*|hard to|difficult|problem|issue|constraint|slow)\b/i;
+const PRAISE = /(bagus|baik|jelas|inspiratif|sesuai|membantu|menarik|antusias|mantap|puas|bermanfaat|karakter|menyenangkan|interaktif|paham|clear|engaging|relevant|helpful|useful|well[- ]organi[sz]ed|well[- ]structured|easy to (follow|understand)|knowledgeable|friendly|great|excellent)/i;
+const THEMES = [/waktu|durasi|jadwal|lama|sabtu|minggu|hari|time|duration|schedule|short|rush|pace/i, /contoh|praktik|kasus|real|example|practi|hands[- ]on|demo|sample|simulation/i, /materi|video|modul|konflik|conflict|material|content|template|prompt/i, /bergerak|interaktif|peserta|jarak|diskusi|explain|participant|step/i, /offline|online|training|pelatihan|laptop|preparation/i];
 const themeOf = (t) => { const i = THEMES.findIndex(re => re.test(t)); return i < 0 ? THEMES.length : i; };
-const LEVEL = (v) => v >= 4.5 ? "sangat baik" : v >= 3.5 ? "baik" : v >= 2.5 ? "cukup" : "kurang dan perlu perbaikan";
-const LEVEL_EN = (v) => v >= 4.5 ? "excellent" : v >= 3.5 ? "good" : v >= 2.5 ? "fair" : "poor and in need of improvement";
+/* Kalimat pembuka memakai kategori yang sama dengan "Nilai Rata-rata" (Very Poor … Excellent) */
+const LEVEL = (v) => I18N.id.cats[catIndex(v)].toLowerCase();
+const LEVEL_EN = (v) => I18N.en.cats[catIndex(v)].toLowerCase();
 const OPENER_EN = {
   A: (v) => "Participants rated the training content as " + LEVEL_EN(v) + ".",
   B: (v) => "Participants rated the facilitator’s delivery as " + LEVEL_EN(v) + ".",
@@ -791,14 +799,18 @@ function tidySection(key){
     return;
   } else {
     const r = state.data.results.find(x => x.key === key);
-    const sugg = clean.filter(t => SUGGEST.test(t)).sort((a,b) => themeOf(a) - themeOf(b));
-    const praise = clean.filter(t => !SUGGEST.test(t) && PRAISE.test(t) && t.split(" ").length >= 3).slice(0, 2);
+    // Komentar sangat panjang (> 35 kata) dilewati agar report tetap 1 halaman; tetap bisa diambil lewat "Salin mentah" atau AI.
+    const words = (s) => s.split(/\s+/).length;
+    const allSugg = clean.filter(t => SUGGEST.test(t)).sort((a,b) => themeOf(a) - themeOf(b) || words(a) - words(b));
+    const sugg = allSugg.filter(t => words(t) <= 35).slice(0, 4);
+    const praise = clean.filter(t => !SUGGEST.test(t) && PRAISE.test(t) && words(t) >= 3 && words(t) <= 30).slice(0, 2);
     const opener = state.lang === "en" ? OPENER_EN[key](r.groupAvg) : OPENER[key](r.groupAvg);
     state.summary[key] = { pos: [opener].concat(praise).join("\n"), imp: sugg.join("\n") };
+    var skippedSugg = allSugg.length - sugg.length;
   }
   setEditorValues();
   render();
-  $("st" + key).textContent = "Dirapikan tanpa AI. Sunting kalimatnya bila perlu." + LANG_HINT();
+  $("st" + key).textContent = "Dirapikan tanpa AI." + (skippedSugg > 0 ? " " + skippedSugg + " saran panjang/lainnya tidak dimasukkan; lihat daftar komentar." : "") + " Sunting kalimatnya bila perlu." + LANG_HINT();
 }
 /* "Summary and Improvement Needed" tanpa AI:
    Summary = kesimpulan dari nilai rata-rata tiap bagian; Improvement = gabungan poin perbaikan bagian A–C
@@ -968,11 +980,8 @@ function bullets(text){
 }
 /* Kategori nilai rata-rata (memakai nilai yang sudah dibulatkan, sama dengan angka yang tampil)
    1.00–1.99 Very Poor · 2.00–2.99 Poor · 3.00–3.99 Fair · 4.00–4.99 Good · 5.00 Excellent */
-function scoreCategory(v){
-  const r = round2(v);
-  const i = r >= 5 ? 4 : r >= 4 ? 3 : r >= 3 ? 2 : r >= 2 ? 1 : 0;
-  return L().cats[i];
-}
+function catIndex(v){ const r = round2(v); return r >= 5 ? 4 : r >= 4 ? 3 : r >= 3 ? 2 : r >= 2 ? 1 : 0; }
+function scoreCategory(v){ return L().cats[catIndex(v)]; }
 function textBlock(pos, imp){
   const p = bullets(pos), m = bullets(imp);
   let h = '<div class="r-text">';
